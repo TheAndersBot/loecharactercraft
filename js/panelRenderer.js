@@ -12,6 +12,7 @@ import {
   getAccessibleAdvancementTreeNames,
   buildSelectedByTree,
   isAdvancementLevelUnlocked,
+  formatTreeLevel,
 } from "./advancementTree.js";
 import {
   collectCharacterStats,
@@ -178,13 +179,20 @@ export function createPanelRenderer({ state, ui, callbacks }) {
       }),
     }));
 
-    levelMeta.forEach((slotMeta) => {
+    // Only the filled slots plus the next one are shown, so a fresh build isn't a
+    // wall of locked level-up rows that pushes "Add Item" out of sight.
+    const lastFilled = levelMeta.reduce(
+      (last, slotMeta, index) => (slotMeta.selectedTree ? index : last),
+      -1
+    );
+
+    levelMeta.slice(0, lastFilled + 2).forEach((slotMeta) => {
       container.appendChild(dualChoiceGrid({
         firstButton: {
           label: "Tree",
           main: slotMeta.selectedTree
-            ? slotMeta.selectedTree.treeName + " L" + slotMeta.selectedTree.level
-            : "Choose level up",
+            ? formatTreeLevel(slotMeta.selectedTree.treeName, slotMeta.selectedTree.level)
+            : "Advance " + slotMeta.slotNumber,
           detail: !slotMeta.unlocked
             ? "Locked for now."
             : slotMeta.treeOptions.length + " available option" + (slotMeta.treeOptions.length === 1 ? "" : "s"),
@@ -193,8 +201,8 @@ export function createPanelRenderer({ state, ui, callbacks }) {
           empty: slotMeta.selectedTree === null,
           onClick: () =>
             callbacks.openSelector({
-              kicker: "Level Up " + slotMeta.slotNumber,
-              title: "Choose Level-Up Tree",
+              kicker: "Advance " + slotMeta.slotNumber,
+              title: "Choose Advancement Tree",
               description: "Select which tree level to spend this slot on.",
               options: slotMeta.treeOptions,
               getOptionContent: (option) => describeTreeLevelOption(state, option),
@@ -221,7 +229,7 @@ export function createPanelRenderer({ state, ui, callbacks }) {
           empty: slotMeta.selectedVersion === null,
           onClick: () =>
             callbacks.openSelector({
-              kicker: "Level Up " + slotMeta.slotNumber,
+              kicker: formatTreeLevel(slotMeta.selectedTree.treeName, slotMeta.selectedTree.level),
               title: "Choose Reward",
               description: "Pick the reward version for this tree level.",
               options: slotMeta.versionOptions,
@@ -520,7 +528,7 @@ export function createPanelRenderer({ state, ui, callbacks }) {
     return section;
   }
 
-  function renderTrees(levelMeta) {
+  function renderTrees() {
     const container = ui.treesPanel;
     container.replaceChildren();
     if (!state.selectedProf) {

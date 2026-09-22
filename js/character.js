@@ -11,6 +11,7 @@ import {
   getTreeLevelOption,
   getVersionOptions,
   getFilledLevelCount,
+  formatTreeLevel,
 } from "./advancementTree.js";
 import { buildPrintableText as buildPrintableTextModule } from "./printableText.js";
 import {
@@ -67,11 +68,6 @@ export function createCharacterBuilder({ data, ui, onStateChange = () => {} }) {
     addedItems: [],
   };
 
-  // Slot indices already auto-offered a basic-upgrade picker this session, so a
-  // dismissed offer doesn't immediately re-pop on the next unrelated action —
-  // the per-slot button remains available regardless.
-  let acknowledgedBasicUpgradeSlots = new Set();
-
   const selectorOverlay = createSelectorOverlay(ui, data);
   const panelRenderer = createPanelRenderer({
     state,
@@ -101,10 +97,9 @@ export function createCharacterBuilder({ data, ui, onStateChange = () => {} }) {
 
   // Build lifecycle
   function render() {
-    const levelMeta = refreshLevelUpStates(state);
-    panelRenderer.renderControls(levelMeta);
+    panelRenderer.renderControls(refreshLevelUpStates(state));
     panelRenderer.renderSummary();
-    panelRenderer.renderTrees(levelMeta);
+    panelRenderer.renderTrees();
   }
 
   function resetBuild() {
@@ -172,22 +167,6 @@ export function createCharacterBuilder({ data, ui, onStateChange = () => {} }) {
     tryAutoSelect(state);
     onStateChange(serializeState());
     render();
-    offerNextBasicUpgradeIfNew();
-  }
-
-  function offerNextBasicUpgradeIfNew() {
-    const stats = collectCharacterStats(state);
-    const nextNew = stats.basicUpgradeSlots
-      .filter((slot) => !slot.chosenFamily)
-      .map((slot) => slot.slotIndex)
-      .find((slotIndex) => !acknowledgedBasicUpgradeSlots.has(slotIndex));
-
-    if (nextNew === undefined) {
-      return;
-    }
-
-    acknowledgedBasicUpgradeSlots.add(nextNew);
-    openBasicUpgradePickerForSlot(nextNew);
   }
 
   function serializeState() {
@@ -214,7 +193,6 @@ export function createCharacterBuilder({ data, ui, onStateChange = () => {} }) {
     state.itemSlots = createEmptySlots(ITEM_SLOT_TYPES.length);
     state.actionSlots = createEmptySlots(ACTION_SLOT_RULES.length);
     state.addedItems = [];
-    acknowledgedBasicUpgradeSlots = new Set();
   }
 
   // Skill slots can pin a specific level-up slot's grant (or the free-skill
@@ -290,7 +268,6 @@ export function createCharacterBuilder({ data, ui, onStateChange = () => {} }) {
     slot.level = treeLevelOption.level;
     slot.versionIndex = null;
     slot.basicUpgradeFamily = null;
-    acknowledgedBasicUpgradeSlots.delete(slotIndex);
     clearSkillSlotsMatching((target) => target?.kind === "levelUp" && target.slotIndex === slotIndex);
     commitSelection();
     openRewardSelectorIfNeeded(slotIndex);
@@ -311,7 +288,7 @@ export function createCharacterBuilder({ data, ui, onStateChange = () => {} }) {
     }
 
     selectorOverlay.openSelector({
-      kicker: "Level Up " + (slotIndex + 1),
+      kicker: formatTreeLevel(slot.treeName, slot.level),
       title: "Choose Reward",
       description: "Pick the reward version for this tree level.",
       options: versionOptions,
@@ -325,7 +302,6 @@ export function createCharacterBuilder({ data, ui, onStateChange = () => {} }) {
     const slot = state.levelUps[slotIndex];
     slot.versionIndex = versionOption.index;
     slot.basicUpgradeFamily = null;
-    acknowledgedBasicUpgradeSlots.delete(slotIndex);
     clearSkillSlotsMatching((target) => target?.kind === "levelUp" && target.slotIndex === slotIndex);
     commitSelection();
   }
@@ -336,12 +312,13 @@ export function createCharacterBuilder({ data, ui, onStateChange = () => {} }) {
   }
 
   function openBasicUpgradePickerForSlot(slotIndex) {
+    const slot = state.levelUps[slotIndex];
     const stats = collectCharacterStats(state);
     const eligibleFamilies = getEligibleBasicUpgradeFamilies(state.data, stats);
     const previewStats = buildActionCardPreviewStats(state, stats);
 
     selectorOverlay.openSelector({
-      kicker: "Level Up " + (slotIndex + 1),
+      kicker: formatTreeLevel(slot.treeName, slot.level),
       title: "Choose Basic Upgrade",
       description: "This reward duplicates a basic action you already have at its top tier — pick a different basic to upgrade instead.",
       options: eligibleFamilies,

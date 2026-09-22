@@ -66,7 +66,6 @@ function walkLevelUpSlots(state, { autoSelect }) {
       selectedTree,
       versionOptions,
       selectedVersion,
-      isComplete,
     });
 
     if (isComplete) {
@@ -258,4 +257,8 @@ export function getFilledLevelCount(state) {
   return state.levelUps.reduce((count, slotState) => {
     return count + (slotState.treeName !== null && slotState.versionIndex !== null ? 1 : 0);
   }, 0);
+}
+
+export function formatTreeLevel(treeName, level) {
+  return treeName + " L" + level;
 }
