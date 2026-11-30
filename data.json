@@ -2064,7 +2064,7 @@
       "Effect": "Switch places with PM in R4",
       "DisplayName": "Grim Totem"
     },
-    "Locky Bone": {
+    "Lucky Bone": {
       "Id": 85,
       "Type": "Small",
       "Tier": "Uncommon",
@@ -2072,7 +2072,7 @@
         "Pathfinding"
       ],
       "Effect": "During your roll: If you have at least one 12 result, gain 1 brill",
-      "DisplayName": "Locky Bone"
+      "DisplayName": "Lucky Bone"
     },
     "Lucky Wrench": {
       "Id": 86,
