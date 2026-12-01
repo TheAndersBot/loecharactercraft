@@ -2201,14 +2201,14 @@
       "Effect": "Stabile a PM in R1. You or a PM in R1 heal 10HP",
       "DisplayName": "Potent Herbs"
     },
-    "Head": {
+    "Hood": {
       "Id": 99,
       "Type": "Head",
       "Tier": "Common",
       "Keywords": [
         "Stealth"
       ],
-      "DisplayName": "Head"
+      "DisplayName": "Hood"
     },
     "Iron Helmet": {
       "Id": 100,
